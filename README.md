@@ -86,8 +86,10 @@ Each entry is:
 - **Filenames don't matter** — there's no numbering any more.
 - **Removing an entry hides the photo** but leaves the file in `src/assets/img`.
   Delete the file too (CMS → Media) if you want it gone from the repo.
-- **JPG/PNG uploads are fine** — the build turns them into 2000px WebP with
+- **JPG/PNG uploads are fine** — the build turns them into 2400px WebP with
   EXIF/GPS stripped, and the full-size upload is not published.
+  Any photo wider than 2400px (including older WebPs) is published as a
+  2400px copy, so no visitor ever downloads a full-size camera file.
 - **A missing file fails the build** instead of showing a broken image, so
   the site stays on the last good version. Check the Actions tab if a change
   doesn't appear.
@@ -156,7 +158,7 @@ The build adds `width`, `height`, a tiny blurred `placeholder` and a
 
 - mobile reserves each photo's space before it loads (no jumping) and shows
   the blurred preview meanwhile; desktop uses it for the blurred side bars
-- smaller copies (`-800w`, `-1200w`, `-2000w`) are generated in `_site` only,
+- smaller copies (`-800w`, `-1200w`, `-1600w`, `-2000w`) are generated in `_site` only,
   never committed; the browser picks the right size for the screen
 
 ## Enquire panel

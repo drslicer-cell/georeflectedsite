@@ -11,8 +11,9 @@
 // What it does:
 //   1. Copies src/ -> _site/ (skipping full-size originals)
 //   2. Gallery (src/content/gallery.json): any JPG/PNG photo (e.g. uploaded
-//      through the CMS) is resized to 2000px wide, converted to WebP, and
+//      through the CMS) is resized to 2400px wide, converted to WebP, and
 //      has its EXIF/GPS data stripped. The full-size upload is NOT published.
+//      WebPs wider than 2400px are published as a 2400px copy too.
 //   3. Site settings (src/content/site.json): fills the {{ placeholders }}
 //      in index.html - logo, contact links, page title, share preview, etc.
 //   4. Fails the build if anything points at a file that doesn't exist,
@@ -26,8 +27,10 @@ import sharp from "sharp";
 const SRC = "src";
 const OUT = "_site";
 
-const WIDTH = 2000;
-const QUALITY = 82;
+// Largest size any gallery photo is published at (sharp enough for a
+// high-res laptop screen); smaller copies are made for smaller screens.
+const WIDTH = 2400;
+const QUALITY = 80;
 
 // Never publish these folders
 const SKIP_DIRS = new Set([path.join(SRC, "assets", "img-original")]);
@@ -81,6 +84,18 @@ for (const [i, photo] of photos.entries()) {
     console.log(`  converted ${imgRel} -> ${webpRel}`);
     galleryOut.push({ ...photo, image: webPath(webpRel) });
   } else {
+    // Already WebP - but older photos went in at full camera size (up to
+    // 6000px / 10 MB). Publish a capped copy; the repo file is left alone.
+    const { width } = await sharp(srcFile).metadata();
+    if (width > WIDTH) {
+      const buf = await sharp(srcFile)
+        .rotate()
+        .resize({ width: WIDTH })
+        .webp({ quality: QUALITY })
+        .toBuffer();
+      fs.writeFileSync(path.join(OUT, imgRel), buf);
+      console.log(`  shrank ${imgRel} (${width}px -> ${WIDTH}px)`);
+    }
     galleryOut.push({ ...photo, image: webPath(imgRel) });
   }
 }
@@ -91,7 +106,7 @@ for (const [i, photo] of photos.entries()) {
 //
 // Also makes smaller copies (e.g. photo-800w.webp) so phones don't download
 // desktop-sized files; the page picks the right one via srcset.
-const VARIANT_WIDTHS = [800, 1200, 2000];
+const VARIANT_WIDTHS = [800, 1200, 1600, 2000];
 
 for (const photo of galleryOut) {
   const imgRel = rel(photo.image);
@@ -142,7 +157,18 @@ function siteImage(label, p) {
 const MIME = { png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg", webp: "image/webp", gif: "image/gif", svg: "image/svg+xml", ico: "image/x-icon" };
 const mimeOf = (p) => MIME[path.extname(p).slice(1).toLowerCase()] || "image/png";
 
-const logo = siteImage("Logo", branding.logo);
+let logo = siteImage("Logo", branding.logo);
+
+// Logo: shown at 100px, so publish a 200px WebP (sharp on high-res screens)
+// instead of whatever size was uploaded. SVGs are already tiny - left as-is.
+if (logo && !/\.svg$/i.test(logo) && fs.existsSync(path.join(SRC, rel(logo)))) {
+  const outRel = "assets/logo-200.webp";
+  await sharp(path.join(SRC, rel(logo)))
+    .resize({ width: 200, height: 200, fit: "inside", withoutEnlargement: true })
+    .webp({ quality: 90 })
+    .toFile(path.join(OUT, outRel));
+  logo = webPath(outRel);
+}
 const favicon = siteImage("Favicon", branding.favicon);
 const shareImage = siteImage("Share image", sharing.share_image);
 let aboutPhoto = enquire.about_photo ? siteImage("Enquire photo", enquire.about_photo) : "";
