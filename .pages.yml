@@ -28,10 +28,7 @@ content:
     type: file
     path: src/content/gallery.json
     format: json
-    list:
-      collapsible:
-        collapsed: true
-        summary: "{index}: {image}"
+    list: true   # must be exactly `true` - Pages CMS ignores a file-level list given as options
     fields:
       - name: image
         label: Photo
@@ -39,7 +36,7 @@ content:
         required: true
         options:
           media: photos
-        description: Upload full-size JPGs — they're resized and converted to WebP automatically when the site builds. Order doesn't matter; the gallery shuffles on every visit.
+        description: JPGs under ~3 MB (Lightroom "GeoReflected Web" preset - long edge 2500px, quality 80). They're converted to WebP automatically when the site builds. Order doesn't matter; the gallery shuffles on every visit.
       - name: alt
         label: Description
         type: string
