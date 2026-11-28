@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <script>document.documentElement.classList.add("js")</script>
   <link href="./output.css" rel="stylesheet" />
 
   <!--
@@ -79,6 +80,39 @@
       object-fit: cover;
       filter: blur(14px);
       transform: scale(1.25);
+    }
+
+    /* Desktop: blurred preview sits exactly where the photo will be; the photo
+       fades in over it once fully downloaded + decoded (never draws in strips). */
+    .dph {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      filter: blur(18px);
+    }
+    .dimg {
+      opacity: 0;
+      transition: opacity 500ms ease;
+    }
+    .dimg.is-visible {
+      opacity: 1;
+    }
+
+    /* Logo: fades in once loaded instead of drawing top to bottom */
+    .js .logo-img {
+      opacity: 0;
+      transition: opacity 400ms ease;
+    }
+    .js .logo-img.is-visible {
+      opacity: 1;
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .dimg,
+      .js .logo-img {
+        transition: none;
+      }
     }
 
     /* Mobile feed: gap between photos (shows the page background colour) */
@@ -298,7 +332,8 @@
           alt="{{ site_name }}"
           width="100"
           height="100"
-          class="block select-none object-contain w-27 h-27 md:w-[100px] md:h-[100px]"
+          onload="this.classList.add('is-visible')"
+          class="logo-img block select-none object-contain w-27 h-27 md:w-[100px] md:h-[100px]"
           draggable="false"
         />
       </button>
@@ -390,31 +425,31 @@
       function buildGallery(photos) {
       if (photos.length === 0) return;
 
+      // Resolves once the photo is decoded and ready to paint in one go.
+      // Never rejects, and gives up waiting after 1.5s so a browser that
+      // stalls on decode() still shows the photo.
+      function whenDecoded(img) {
+        const decoded = img.decode ? img.decode().catch(() => {}) : Promise.resolve();
+        const timeout = new Promise((r) => setTimeout(r, 1500));
+        return Promise.race([decoded, timeout]);
+      }
+
       if (!IS_MOBILE) {
         // =========================
         // DESKTOP: build + loop + no scrollbar
         // =========================
 
-        const io = new IntersectionObserver(
-          (entries) => {
-            for (const entry of entries) {
-              if (!entry.isIntersecting) continue;
-              const img = entry.target;
-
-              const reveal = () => {
-                requestAnimationFrame(() => {
-                  requestAnimationFrame(() => img.classList.remove("is-loading"));
-                });
-              };
-
-              if (img.complete) reveal();
-              else img.addEventListener("load", reveal, { once: true });
-
-              io.unobserve(img);
-            }
-          },
-          { root: gallery, threshold: 0.25 }
-        );
+        // Fade a photo in only once it's fully downloaded and decoded, so it
+        // never paints in strips. The blurred preview underneath shows meanwhile.
+        function revealWhenReady(img) {
+          const show = () => img.classList.add("is-visible");
+          const ready = () => whenDecoded(img).then(show);
+          if (img.complete && img.naturalWidth) ready();
+          else {
+            img.addEventListener("load", ready, { once: true });
+            img.addEventListener("error", show, { once: true });
+          }
+        }
 
         // Build original set
         const frag = document.createDocumentFragment();
@@ -454,9 +489,18 @@
           fg.alt = alt;
           fg.decoding = "async";
           fg.loading = k <= 2 ? "eager" : "lazy";
-          fg.className = "relative z-10 w-full h-full object-contain imgfx is-loading";
+          fg.className = "relative z-10 w-full h-full object-contain dimg";
 
           slide.appendChild(bg);
+          if (placeholder) {
+            const ph = document.createElement("img");
+            ph.src = placeholder;
+            ph.alt = "";
+            ph.setAttribute("aria-hidden", "true");
+            ph.className = "dph";
+            ph.style.zIndex = "5";
+            slide.appendChild(ph);
+          }
           slide.appendChild(fg);
           frag.appendChild(slide);
         }
@@ -473,8 +517,8 @@
           }
         }
 
-        // Observe all foreground imgs (including clones)
-        gallery.querySelectorAll("img.is-loading").forEach((img) => io.observe(img));
+        // Every foreground photo, including the clones (cloning drops listeners)
+        gallery.querySelectorAll("img.dimg").forEach(revealWhenReady);
 
         // Start at middle set + maintain infinite feel
         requestAnimationFrame(() => {
@@ -539,10 +583,10 @@
         // preview (blur filters are costly to keep around while scrolling).
         function reveal(img, ph) {
           const show = () => {
-            requestAnimationFrame(() => img.classList.add("is-visible"));
+            img.classList.add("is-visible");
             if (ph) setTimeout(() => ph.remove(), 700);
           };
-          (img.decode ? img.decode() : Promise.resolve()).then(show, show);
+          whenDecoded(img).then(show);
         }
 
         function load(img) {
