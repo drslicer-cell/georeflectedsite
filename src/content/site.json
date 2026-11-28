@@ -1,0 +1,47 @@
+{
+  "branding": {
+    "site_name": "GeoReflected",
+    "logo": "/assets/logo.png",
+    "text_logo": "/assets/text-logo.png",
+    "favicon": "/favicon.png",
+    "background_color": "#f7f5ef"
+  },
+  "links": [
+    {
+      "label": "Instagram",
+      "type": "link",
+      "value": "https://www.instagram.com/geo.reflected/"
+    },
+    {
+      "label": "Flickr",
+      "type": "link",
+      "value": "https://www.facebook.com/profile.php?id=61582954252689"
+    },
+    {
+      "label": "LinkedIn",
+      "type": "link",
+      "value": "https://www.linkedin.com/in/geo-france-529a0b36b/"
+    },
+    {
+      "label": "Email",
+      "type": "email",
+      "value": "GeoReflected@gmail.com",
+      "email_subject": "Photography Enquiry"
+    },
+    {
+      "label": "07917401989",
+      "type": "phone",
+      "value": "+447917401989"
+    }
+  ],
+  "sharing": {
+    "page_title": "Geo Reflected: Events Photography",
+    "share_title": "Geo Reflected Photography",
+    "share_description": "Manchester based event photography and nightlife photos. Capturing the vibrant energy of Manchester's events and nightlife through dynamic photography.",
+    "share_image": "/share.png",
+    "share_image_alt": "GeoReflected – event photography"
+  },
+  "gallery": {
+    "shuffle": true
+  }
+}

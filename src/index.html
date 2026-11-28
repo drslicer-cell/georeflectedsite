@@ -5,43 +5,37 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link href="./output.css" rel="stylesheet" />
 
-  <title>Geo Reflected: Events Photography</title>
+  <!--
+    {{ ... }} placeholders are filled in from content/site.json by
+    scripts/build.mjs. Preview with `npm run serve`, which builds first.
+  -->
+  <title>{{ page_title }}</title>
 
   <!-- Canonical -->
-  <link rel="canonical" href="https://georeflected.com/" />
+  <link rel="canonical" href="{{ site_url }}/" />
 
   <!-- Favicons -->
-  <link rel="icon" href="/favicon.png" sizes="any" />
-  <link rel="apple-touch-icon" href="/favicon.png" type="image/png" />
+  <link rel="icon" href="{{ favicon }}" sizes="any" />
+  <link rel="apple-touch-icon" href="{{ favicon }}" type="{{ favicon_type }}" />
 
   <!-- Link preview image (WhatsApp/Facebook/etc.) -->
   <meta property="og:type" content="website" />
-  <meta property="og:title" content="Geo Reflected Photography" />
-  <meta
-    property="og:description"
-    content="Manchester based event photography and nightlife photos. Capturing the vibrant energy of Manchester's events and nightlife through dynamic photography."
-  />
-  <meta property="og:url" content="https://georeflected.com/" />
+  <meta property="og:title" content="{{ share_title }}" />
+  <meta property="og:description" content="{{ share_description }}" />
+  <meta property="og:url" content="{{ site_url }}/" />
 
-  <!-- Use your 1179x1179 image here -->
-  <meta property="og:image" content="https://georeflected.com/share.png" />
-  <meta
-    property="og:image:secure_url"
-    content="https://georeflected.com/share.png"
-  />
-  <meta property="og:image:type" content="image/png" />
-  <meta property="og:image:width" content="1179" />
-  <meta property="og:image:height" content="1179" />
-  <meta property="og:image:alt" content="GeoReflected – event photography" />
+  <meta property="og:image" content="{{ share_image_url }}" />
+  <meta property="og:image:secure_url" content="{{ share_image_url }}" />
+  <meta property="og:image:type" content="{{ share_image_type }}" />
+  <meta property="og:image:width" content="{{ share_image_width }}" />
+  <meta property="og:image:height" content="{{ share_image_height }}" />
+  <meta property="og:image:alt" content="{{ share_image_alt }}" />
 
   <!-- Twitter/X -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="GeoReflected" />
-  <meta
-    name="twitter:description"
-    content="Event photography & nightlife in Manchester."
-  />
-  <meta name="twitter:image" content="https://georeflected.com/share.png" />
+  <meta name="twitter:title" content="{{ share_title }}" />
+  <meta name="twitter:description" content="{{ share_description }}" />
+  <meta name="twitter:image" content="{{ share_image_url }}" />
 
   <style>
     /* Optional: make the browser UI feel nicer on mobile */
@@ -76,7 +70,7 @@
   </style>
 </head>
 
-  <body class="m-0 bg-[#f7f5ef]">
+  <body class="m-0" style="background-color: {{ background_color }}">
     <!-- Floating logo + menu -->
     <div class="fixed left-6 top-6 z-50">
       <button
@@ -88,11 +82,11 @@
         aria-expanded="false"
       >
         <img
-          src="./assets/logo.png"
-          alt="GeoReflected"
+          src="{{ logo }}"
+          alt="{{ site_name }}"
           width="100"
           height="100"
-          class="block select-none w-27 h-27 md:w-[100px] md:h-[100px]"
+          class="block select-none object-contain w-27 h-27 md:w-[100px] md:h-[100px]"
           draggable="false"
         />
       </button>
@@ -105,11 +99,8 @@
         role="menu"
         aria-label="Social links"
       >
-        <a class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" role="menuitem" href="https://www.instagram.com/geo.reflected/" target="_blank" rel="noreferrer">Instagram</a>
-        <a class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" role="menuitem" href="https://www.facebook.com/profile.php?id=61582954252689" target="_blank" rel="noreferrer">Flickr</a>
-        <a class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" role="menuitem" href="https://www.linkedin.com/in/geo-france-529a0b36b/" target="_blank" rel="noreferrer">LinkedIn</a>
-        <a class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" role="menuitem" href="mailto:GeoReflected@gmail.com?subject=Photography%20Enquiry%20">Email</a>
-        <a class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" role="menuitem" href="tel:+447917401989"> 07917401989 </a>
+        <!-- Each link is rendered with: class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" -->
+        {{{ menu_links }}}
       </div>
     </div>
 
@@ -120,8 +111,8 @@
       aria-hidden="true"
     >
       <img
-        src="./assets/text-logo.png"
-        alt="GeoReflected"
+        src="{{ text_logo }}"
+        alt="{{ site_name }}"
         width="220"
         height="60"
         class="block select-none w-[140px] md:w-[220px]"
@@ -141,7 +132,7 @@
       // ====== CONFIG ======
       // The photo list lives in content/gallery.json (edited via Pages CMS).
       const GALLERY_URL = "./content/gallery.json";
-      const SHUFFLE = true;
+      const SHUFFLE = {{{ gallery_shuffle }}};
 
       // Mobile behaviour
       const MOBILE_FADE_COUNT = 6; // fade only the first N images (intro)

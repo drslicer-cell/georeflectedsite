@@ -5,13 +5,24 @@
 # .github/workflows/deploy.yml then rebuilds and publishes the site.
 
 media:
-  input: src/assets/img        # where uploads are stored in the repo
-  output: /assets/img          # path written into gallery.json
-  categories: [image]
-  extensions: [jpg, jpeg, png, webp]
-  rename: safe                 # "Burnin Up Soul - Klang.jpg" -> "burnin-up-soul-klang.jpg"
+  - name: photos
+    label: Gallery photos
+    input: src/assets/img        # where uploads are stored in the repo
+    output: /assets/img          # path written into the content files
+    categories: [image]
+    extensions: [jpg, jpeg, png, webp]
+    rename: safe                 # "Burnin Up Soul - Klang.jpg" -> "burnin-up-soul-klang.jpg"
+
+  - name: site
+    label: Logos & site images
+    input: src/assets
+    output: /assets
+    categories: [image]
+    extensions: [png, jpg, jpeg, webp, svg, ico]
+    rename: safe
 
 content:
+  # ------------------------------------------------------------------
   - name: gallery
     label: Gallery
     type: file
@@ -26,8 +37,127 @@ content:
         label: Photo
         type: image
         required: true
+        options:
+          media: photos
         description: Upload full-size JPGs — they're resized and converted to WebP automatically when the site builds. Order doesn't matter; the gallery shuffles on every visit.
       - name: alt
         label: Description
         type: string
         description: Optional. A short description of the photo for screen readers and search engines, e.g. "Dancer at Burnin Up Soul, Klang".
+
+  # ------------------------------------------------------------------
+  - name: site
+    label: Site settings
+    type: file
+    path: src/content/site.json
+    format: json
+    fields:
+      - name: branding
+        label: Branding
+        type: object
+        fields:
+          - name: site_name
+            label: Site name
+            type: string
+            required: true
+            description: Used as the logos' alt text.
+          - name: logo
+            label: Logo (top left)
+            type: image
+            required: true
+            options:
+              media: site
+            description: Shown at 100×100 — a square PNG with a transparent background works best.
+          - name: text_logo
+            label: Text logo (bottom left)
+            type: image
+            required: true
+            options:
+              media: site
+            description: Appears when the menu is opened. Shown 220px wide.
+          - name: favicon
+            label: Browser tab icon
+            type: image
+            required: true
+            options:
+              media: site
+            description: Square PNG, at least 180×180.
+          - name: background_color
+            label: Background colour
+            type: string
+            required: true
+            description: Hex code, e.g. #f7f5ef. Shows behind the logo and while photos load.
+
+      - name: links
+        label: Menu links
+        type: object
+        description: The menu that opens when the logo is clicked. Drag to reorder.
+        list:
+          collapsible:
+            collapsed: true
+            summary: "{label}"
+        fields:
+          - name: label
+            label: Text shown
+            type: string
+            required: true
+          - name: type
+            label: Type
+            type: select
+            required: true
+            options:
+              values:
+                - name: link
+                  label: Website / social link
+                - name: email
+                  label: Email address
+                - name: phone
+                  label: Phone number
+          - name: value
+            label: Address
+            type: string
+            required: true
+            description: "Link: the full web address. Email: just the address. Phone: the number, ideally with country code (+44…)."
+          - name: email_subject
+            label: Email subject
+            type: string
+            description: Email links only — pre-fills the subject line.
+
+      - name: sharing
+        label: Search & link previews
+        type: object
+        fields:
+          - name: page_title
+            label: Browser tab title
+            type: string
+            required: true
+            description: Also the title Google shows.
+          - name: share_title
+            label: Preview title
+            type: string
+            required: true
+            description: Title on WhatsApp / Facebook / X link previews.
+          - name: share_description
+            label: Preview description
+            type: text
+            required: true
+            description: One or two sentences under the preview title.
+          - name: share_image
+            label: Preview image
+            type: image
+            required: true
+            options:
+              media: site
+            description: PNG or JPG, ideally 1200×630 or square. Apps cache previews, so changes can take days to show on links already shared.
+          - name: share_image_alt
+            label: Preview image description
+            type: string
+
+      - name: gallery
+        label: Gallery
+        type: object
+        fields:
+          - name: shuffle
+            label: Shuffle photos on every visit
+            type: boolean
+            default: true

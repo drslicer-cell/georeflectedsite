@@ -7,10 +7,14 @@ Hosted on GitHub Pages, edited through [Pages CMS](https://pagescms.org).
 
 ## The short version
 
-**Adding or removing photos — the easy way (Pages CMS):**
+**Editing the site — the easy way (Pages CMS):**
 
 1. Go to https://app.pagescms.org, sign in with GitHub, open `georeflectedsite`
-2. **Gallery** → add an item → upload a full-size JPG (or drag existing ones out of the list to remove them) → **Save**
+2. Edit, then **Save**:
+   - **Gallery** — add/remove photos (upload full-size JPGs), add descriptions
+   - **Site settings** — logo, text logo, browser icon, background colour,
+     menu links (social / email / phone), page title, link-preview title,
+     description and image, shuffle on/off
 3. Wait a minute or two, then hard-refresh georeflected.com (Ctrl+Shift+R)
 
 Saving in the CMS commits to `main` on GitHub. That triggers the deploy
@@ -36,6 +40,7 @@ npm run serve                                            # check it at localhost
 |---|---|
 | `src/` | **The source. Edit here.** |
 | `src/content/gallery.json` | **The list of photos in the gallery.** Edited by the CMS. |
+| `src/content/site.json` | **Logos, menu links, titles, share preview.** Edited by the CMS. |
 | `src/assets/img/` | Gallery images (and CMS uploads) |
 | `src/assets/img-original/` | Full-size JPG originals. Never published. |
 | `.pages.yml` | Pages CMS config — what the CMS lets you edit |
@@ -52,9 +57,8 @@ npm run serve                                            # check it at localhost
 
 | Command | Does |
 |---|---|
-| `npm run serve` | Local preview of `src` at localhost:3000 |
+| `npm run serve` | Builds, then previews the site at localhost:3000 — exactly what will go live. Re-run after editing. |
 | `npm run build` | Builds the publishable site into `_site/` (what GitHub runs) |
-| `npm run preview` | Builds, then serves `_site/` — exactly what will go live |
 | `npm run dev` | Tailwind watch mode — rebuilds `src/output.css` as you edit. Runs until Ctrl+C. |
 
 The build does **not** rebuild Tailwind — `src/output.css` is committed as-is.
@@ -112,13 +116,33 @@ Make the repo private, or strip GPS before uploading, if that matters.
 
 ---
 
+## How site settings work
+
+`src/index.html` is a template: things like `{{ logo }}` and
+`{{{ menu_links }}}` are placeholders that `scripts/build.mjs` fills in from
+`src/content/site.json`. This happens at build time (not in the browser) so
+that WhatsApp/Facebook/Google, which don't run JavaScript, see the real
+title, description and preview image.
+
+That's why opening `src/index.html` directly, or serving `src/`, shows raw
+`{{ }}` — always preview with `npm run serve`.
+
+To make something new editable: add a field to `.pages.yml`, a value to
+`site.json`, a `{{ placeholder }}` in `index.html`, and a matching entry in
+`vars` in `build.mjs`. The build fails on a placeholder it doesn't know.
+
+The build also fails (and the live site stays as it was) if a logo or image
+points at a missing file, or the background colour isn't a valid colour.
+
+---
+
 ## Gallery config
 
 Top of the `<script>` block in `src/index.html`:
 
 ```js
 const GALLERY_URL = "./content/gallery.json";
-const SHUFFLE = true;          // reshuffles order on every page load
+const SHUFFLE = {{{ gallery_shuffle }}};  // set in Site settings
 const MOBILE_FADE_COUNT = 6;   // fade-in applies to the first N images on mobile
 ```
 
