@@ -3,7 +3,7 @@
     "site_name": "GeoReflected",
     "logo": "/assets/logo.png",
     "text_logo": "/assets/text-logo.png",
-    "favicon": "/favicon.png",
+    "favicon": "/assets/favicon.png",
     "background_color": "#f7f5ef"
   },
   "links": [
@@ -38,7 +38,7 @@
     "page_title": "Geo Reflected: Events Photography",
     "share_title": "Geo Reflected Photography",
     "share_description": "Manchester based event photography and nightlife photos. Capturing the vibrant energy of Manchester's events and nightlife through dynamic photography.",
-    "share_image": "/share.png",
+    "share_image": "/assets/share.png",
     "share_image_alt": "GeoReflected – event photography"
   },
   "gallery": {
