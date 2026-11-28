@@ -139,8 +139,8 @@
       if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
       // ====== CONFIG ======
-      const COUNT = 36;
-      const EXT = "webp";
+      // The photo list lives in content/gallery.json (edited via Pages CMS).
+      const GALLERY_URL = "./content/gallery.json";
       const SHUFFLE = true;
 
       // Mobile behaviour
@@ -151,19 +151,33 @@
       const gallery = document.getElementById("gallery");
       const IS_MOBILE = window.matchMedia("(max-width: 767px)").matches;
 
-      // Build list of filenames
-      const files = Array.from({ length: COUNT }, (_, idx) => {
-        const n = idx + 1;
-        return `${String(n).padStart(2, "0")}.${EXT}`;
-      });
+      // "/assets/img/x.webp" -> "./assets/img/x.webp"
+      const toSrc = (p) => "./" + String(p).replace(/^\.?\/+/, "");
 
-      // Shuffle (Fisher–Yates)
-      if (SHUFFLE) {
-        for (let i = files.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [files[i], files[j]] = [files[j], files[i]];
-        }
-      }
+      fetch(GALLERY_URL, { cache: "no-cache" })
+        .then((r) => {
+          if (!r.ok) throw new Error(`${GALLERY_URL}: HTTP ${r.status}`);
+          return r.json();
+        })
+        .then((list) => {
+          const photos = list
+            .filter((p) => p && p.image)
+            .map((p) => ({ src: toSrc(p.image), alt: p.alt || "" }));
+
+          // Shuffle (Fisher–Yates)
+          if (SHUFFLE) {
+            for (let i = photos.length - 1; i > 0; i--) {
+              const j = Math.floor(Math.random() * (i + 1));
+              [photos[i], photos[j]] = [photos[j], photos[i]];
+            }
+          }
+
+          buildGallery(photos);
+        })
+        .catch((err) => console.error("Gallery failed to load:", err));
+
+      function buildGallery(photos) {
+      if (photos.length === 0) return;
 
       if (!IS_MOBILE) {
         // =========================
@@ -194,8 +208,8 @@
         // Build original set
         const frag = document.createDocumentFragment();
 
-        for (let k = 0; k < files.length; k++) {
-          const src = `./assets/img/${files[k]}`;
+        for (let k = 0; k < photos.length; k++) {
+          const { src, alt } = photos[k];
 
           const slide = document.createElement("section");
           slide.className = "relative w-full h-screen snap-start overflow-hidden bg-black";
@@ -216,7 +230,7 @@
 
           const fg = document.createElement("img");
           fg.src = src;
-          fg.alt = "";
+          fg.alt = alt;
           fg.decoding = "async";
           fg.loading = k <= 2 ? "eager" : "lazy";
           fg.className = "relative z-10 w-full h-full object-contain imgfx is-loading";
@@ -316,12 +330,12 @@
         );
 
         // Build mobile feed
-        for (let k = 0; k < files.length; k++) {
-          const src = `./assets/img/${files[k]}`;
+        for (let k = 0; k < photos.length; k++) {
+          const { src, alt } = photos[k];
 
           const img = document.createElement("img");
           img.dataset.idx = String(k);
-          img.alt = "";
+          img.alt = alt;
           img.decoding = "async";
           img.className = "block w-full h-auto bg-black/5 mimg";
 
@@ -347,6 +361,7 @@
           gallery.appendChild(img);
         }
       }
+      } // end buildGallery
     </script>
 
     <script>

@@ -1,0 +1,33 @@
+# Pages CMS config — https://pagescms.org
+# Log in at https://app.pagescms.org with GitHub and open this repo.
+#
+# Edits made in the CMS are committed straight to main on GitHub, and
+# .github/workflows/deploy.yml then rebuilds and publishes the site.
+
+media:
+  input: src/assets/img        # where uploads are stored in the repo
+  output: /assets/img          # path written into gallery.json
+  categories: [image]
+  extensions: [jpg, jpeg, png, webp]
+  rename: safe                 # "Burnin Up Soul - Klang.jpg" -> "burnin-up-soul-klang.jpg"
+
+content:
+  - name: gallery
+    label: Gallery
+    type: file
+    path: src/content/gallery.json
+    format: json
+    list:
+      collapsible:
+        collapsed: true
+        summary: "{index}: {image}"
+    fields:
+      - name: image
+        label: Photo
+        type: image
+        required: true
+        description: Upload full-size JPGs — they're resized and converted to WebP automatically when the site builds. Order doesn't matter; the gallery shuffles on every visit.
+      - name: alt
+        label: Description
+        type: string
+        description: Optional. A short description of the photo for screen readers and search engines, e.g. "Dancer at Burnin Up Soul, Klang".
