@@ -1,8 +1,8 @@
 {
   "branding": {
     "site_name": "GeoReflected",
+    "tagline": "Event photography · Manchester",
     "logo": "/assets/geo-reflected-logo-with-photo-in-backgorund.png",
-    "text_logo": "/assets/text-logo.png",
     "favicon": "/assets/favicon.png",
     "background_color": "#f7f5ef"
   },
@@ -13,7 +13,7 @@
       "value": "https://www.instagram.com/geo.reflected/"
     },
     {
-      "label": "Flickr",
+      "label": "Facebook",
       "type": "link",
       "value": "https://www.facebook.com/profile.php?id=61582954252689"
     },
@@ -29,11 +29,17 @@
       "email_subject": "Photography Enquiry"
     },
     {
-      "label": "07917401989",
+      "label": "07917 401989",
       "type": "phone",
       "value": "+447917401989"
     }
   ],
+  "enquire": {
+    "button_label": "Enquire",
+    "heading": "Get in touch",
+    "about_text": "",
+    "about_photo": "/assets/bio.jpg"
+  },
   "sharing": {
     "page_title": "Geo Reflected: Events Photography",
     "share_title": "Geo Reflected Photography",

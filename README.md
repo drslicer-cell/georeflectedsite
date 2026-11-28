@@ -12,9 +12,10 @@ Hosted on GitHub Pages, edited through [Pages CMS](https://pagescms.org).
 1. Go to https://app.pagescms.org, sign in with GitHub, open `georeflectedsite`
 2. Edit, then **Save**:
    - **Gallery** — add/remove photos (upload full-size JPGs), add descriptions
-   - **Site settings** — logo, text logo, browser icon, background colour,
-     menu links (social / email / phone), page title, link-preview title,
-     description and image, shuffle on/off
+   - **Site settings** — logo, name + tagline, browser icon, background colour,
+     contact links (social / email / phone), Enquire panel (button text, heading,
+     About text + photo), page title, link-preview title, description and
+     image, shuffle on/off (off = the Gallery list order, drag to reorder)
 3. Wait a minute or two, then hard-refresh georeflected.com (Ctrl+Shift+R)
 
 Saving in the CMS commits to `main` on GitHub. That triggers the deploy
@@ -40,7 +41,7 @@ npm run serve                                            # check it at localhost
 |---|---|
 | `src/` | **The source. Edit here.** |
 | `src/content/gallery.json` | **The list of photos in the gallery.** Edited by the CMS. |
-| `src/content/site.json` | **Logos, menu links, titles, share preview.** Edited by the CMS. |
+| `src/content/site.json` | **Logo, contact links, titles, share preview.** Edited by the CMS. |
 | `src/assets/img/` | Gallery images (and CMS uploads) |
 | `src/assets/img-original/` | Full-size JPG originals. Never published. |
 | `.pages.yml` | Pages CMS config — what the CMS lets you edit |
@@ -119,7 +120,7 @@ Make the repo private, or strip GPS before uploading, if that matters.
 ## How site settings work
 
 `src/index.html` is a template: things like `{{ logo }}` and
-`{{{ menu_links }}}` are placeholders that `scripts/build.mjs` fills in from
+`{{{ enquire_links }}}` are placeholders that `scripts/build.mjs` fills in from
 `src/content/site.json`. This happens at build time (not in the browser) so
 that WhatsApp/Facebook/Google, which don't run JavaScript, see the real
 title, description and preview image.
@@ -143,8 +144,26 @@ Top of the `<script>` block in `src/index.html`:
 ```js
 const GALLERY_URL = "./content/gallery.json";
 const SHUFFLE = {{{ gallery_shuffle }}};  // set in Site settings
-const MOBILE_FADE_COUNT = 6;   // fade-in applies to the first N images on mobile
+const SNAP_IDLE_MS = 300;       // desktop: wait after scrolling stops before snapping
+const SNAP_COOLDOWN_MS = 900;   // desktop: no second snap within this time
+const SNAP_THRESHOLD = 0.15;    // desktop: only snap if within 15% of a photo edge
+const MOBILE_EAGER_COUNT = 2;   // mobile: load the first N straight away
+const PRELOAD_MARGIN = "1600px"; // mobile: start loading this far ahead of the screen
 ```
+
+The build adds `width`, `height`, a tiny blurred `placeholder` and a
+`srcset` to each photo in the published `gallery.json`:
+
+- mobile reserves each photo's space before it loads (no jumping) and shows
+  the blurred preview meanwhile; desktop uses it for the blurred side bars
+- smaller copies (`-800w`, `-1200w`, `-2000w`) are generated in `_site` only,
+  never committed; the browser picks the right size for the screen
+
+## Enquire panel
+
+The logo (top left) and the **Enquire** button (bottom right) both open a
+panel with your photo, About text and every contact link, email first. Linking to **georeflected.com/#enquire** opens it straight away —
+handy for an Instagram bio or email signature.
 
 Desktop and mobile take completely different code paths — desktop builds a
 looping snap-scroller with three cloned sets, mobile builds a simple vertical

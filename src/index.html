@@ -10,6 +10,7 @@
     scripts/build.mjs. Preview with `npm run serve`, which builds first.
   -->
   <title>{{ page_title }}</title>
+  <meta name="description" content="{{ share_description }}" />
 
   <!-- Canonical -->
   <link rel="canonical" href="{{ site_url }}/" />
@@ -67,19 +68,230 @@
         transition: none;
       }
     }
+
+    /* Mobile feed: blurred preview shown while a photo loads. Scaled up so
+       the blur's soft edges sit outside the frame instead of fading to white. */
+    .mph {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      filter: blur(14px);
+      transform: scale(1.25);
+    }
+
+    /* Mobile feed: gap between photos (shows the page background colour) */
+    .mframe + .mframe {
+      margin-top: 6px;
+    }
+
+    /* ---------- Name + tagline, bottom left (plain text, no box) ---------- */
+    .brand-id {
+      position: fixed;
+      left: 24px;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      color: #fff;
+      line-height: 1.2;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 0 18px rgba(0, 0, 0, 0.35);
+      pointer-events: none;
+      user-select: none;
+    }
+    .brand-name {
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+    }
+    .brand-tag {
+      font-size: 12px;
+      letter-spacing: 0.04em;
+      opacity: 0.85;
+    }
+
+    /* ---------- Enquire button ---------- */
+    .enq-btn {
+      position: fixed;
+      right: 24px;
+      bottom: calc(24px + env(safe-area-inset-bottom, 0px));
+      z-index: 50;
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 0;
+      font: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #111;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.25);
+      cursor: pointer;
+      transition: background 150ms ease, color 150ms ease;
+    }
+    .enq-btn:hover {
+      color: #fff;
+      background: #111;
+    }
+    .enq-btn:focus-visible,
+    .enq-link:focus-visible,
+    .enq-close:focus-visible {
+      outline: 2px solid #111;
+      outline-offset: 2px;
+    }
+
+    /* ---------- Enquire panel ---------- */
+    .enq {
+      box-sizing: border-box;
+      width: min(420px, calc(100vw - 32px));
+      max-width: none;
+      max-height: calc(100vh - 48px);
+      margin: auto; /* the CSS reset zeroes this; auto is what centres a dialog */
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      color: #1a1a1a;
+      background: var(--site-bg, #f7f5ef);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.35);
+      overflow: auto;
+    }
+    .enq:focus {
+      outline: none; /* the panel itself gets focus on open; its buttons keep their rings */
+    }
+    .enq::backdrop {
+      background: rgba(0, 0, 0, 0.55);
+      -webkit-backdrop-filter: blur(4px);
+      backdrop-filter: blur(4px);
+    }
+    .enq[open] {
+      animation: enq-in 220ms ease-out;
+    }
+    @keyframes enq-in {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: none; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .enq[open] { animation: none; }
+    }
+    .enq-card {
+      position: relative;
+      padding: 28px 24px 24px;
+    }
+    .enq-close {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+      z-index: 1; /* sits over the photo */
+      border: 0;
+      border-radius: 0;
+      font-size: 22px;
+      line-height: 1;
+      color: #1a1a1a;
+      background: rgba(255, 255, 255, 0.88);
+      cursor: pointer;
+    }
+    .enq-close:hover {
+      background: #fff;
+    }
+    /* Your photo: full width across the top of the panel */
+    .enq-photo {
+      display: block;
+      width: calc(100% + 48px);
+      max-width: none;
+      aspect-ratio: 3 / 2;
+      margin: -28px -24px 22px;
+      object-fit: cover;
+      object-position: 50% 30%;
+      background: rgba(0, 0, 0, 0.08);
+    }
+    .enq h2 {
+      margin: 0 40px 10px 0;
+      font-size: 22px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+    .enq-about p {
+      margin: 0 0 10px;
+      font-size: 15px;
+      line-height: 1.55;
+      color: #3a3a3a;
+    }
+    .enq-links {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 18px;
+    }
+    .enq-link {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      border-radius: 0;
+      font-size: 15px;
+      font-weight: 500;
+      color: #1a1a1a;
+      text-decoration: none;
+      background: rgba(0, 0, 0, 0.05);
+      transition: background 150ms ease;
+    }
+    .enq-link:hover {
+      background: rgba(0, 0, 0, 0.1);
+    }
+    .enq-link--primary {
+      color: #fff;
+      background: #1a1a1a;
+    }
+    .enq-link--primary:hover {
+      background: #000;
+    }
+    .enq-link > span:first-child {
+      flex-shrink: 0;
+    }
+    .enq-val {
+      min-width: 0; /* lets long addresses shrink + ellipsis instead of widening the panel */
+      font-size: 13px;
+      font-weight: 400;
+      opacity: 0.7;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* Phones: smaller name, button hugs the corner, panel is a bottom sheet */
+    @media (max-width: 767px) {
+      .brand-id { left: 16px; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
+      .brand-name { font-size: 12px; }
+      .brand-tag { font-size: 11px; }
+      .enq-btn { right: 16px; bottom: calc(16px + env(safe-area-inset-bottom, 0px)); }
+      .enq {
+        width: 100%;
+        max-height: 85vh;
+        margin: auto 0 0; /* pinned to the bottom: a bottom sheet */
+        border-radius: 0;
+        padding-bottom: env(safe-area-inset-bottom, 0px);
+      }
+    }
   </style>
 </head>
 
-  <body class="m-0" style="background-color: {{ background_color }}">
-    <!-- Floating logo + menu -->
+  <body class="m-0" style="background-color: {{ background_color }}; --site-bg: {{ background_color }}">
+    <!-- Logo (top left): opens the Enquire panel -->
     <div class="fixed left-6 top-6 z-50">
       <button
         id="logoBtn"
         type="button"
         class="relative rounded-full"
-        aria-label="Open links"
-        aria-haspopup="menu"
-        aria-expanded="false"
+        aria-label="Get in touch"
+        aria-haspopup="dialog"
+        aria-controls="enquire"
       >
         <img
           src="{{ logo }}"
@@ -90,40 +302,35 @@
           draggable="false"
         />
       </button>
+    </div>
 
-      <!-- Menu (animates; not using hidden) -->
-      <div
-        id="logoMenu"
-        class="mt-3 w-56 overflow-hidden rounded-2xl border border-white/10 bg-black/70 backdrop-blur
-               opacity-0 translate-y-2 pointer-events-none transition duration-200 ease-out"
-        role="menu"
-        aria-label="Social links"
-      >
-        <!-- Each link is rendered with: class="block px-4 py-3 text-sm text-white/90 hover:bg-white/10" -->
-        {{{ menu_links }}}
+    <!-- Bottom-left name + tagline -->
+    <div class="brand-id">
+      <span class="brand-name">{{ site_name }}</span>
+      {{{ tagline_html }}}
+    </div>
+
+    <!-- Enquire button + panel (contents from Site settings -> Enquire panel) -->
+    <button id="enqBtn" type="button" class="enq-btn" aria-haspopup="dialog" aria-controls="enquire">
+      {{ enquire_label }}
+    </button>
+
+    <dialog id="enquire" class="enq" aria-labelledby="enqTitle">
+      <div class="enq-card">
+        <button type="button" class="enq-close" aria-label="Close" data-close>&times;</button>
+        {{{ about_photo_html }}}
+        <h2 id="enqTitle">{{ enquire_heading }}</h2>
+        {{{ about_html }}}
+        <div class="enq-links">
+          {{{ enquire_links }}}
+        </div>
       </div>
-    </div>
-
-    <!-- Bottom-left text logo (animates; not using hidden) -->
-    <div
-      id="textLogo"
-      class="fixed left-6 bottom-6 z-50 opacity-0 translate-y-2 pointer-events-none transition duration-200 ease-out"
-      aria-hidden="true"
-    >
-      <img
-        src="{{ text_logo }}"
-        alt="{{ site_name }}"
-        width="220"
-        height="60"
-        class="block select-none w-[140px] md:w-[220px]"
-        draggable="false"
-      />
-    </div>
+    </dialog>
 
     <!-- Gallery scroller (mobile = page feed, desktop = snap scroller) -->
     <main
       id="gallery"
-      class="no-scrollbar relative z-10 w-full h-auto md:h-screen md:overflow-y-scroll md:snap-y md:snap-proximity md:snap-stop-always"
+      class="no-scrollbar relative z-10 w-full h-auto md:h-screen md:overflow-y-scroll"
     ></main>
 
     <script>
@@ -134,9 +341,14 @@
       const GALLERY_URL = "./content/gallery.json";
       const SHUFFLE = {{{ gallery_shuffle }}};
 
+      // Desktop snapping (mouse wheel / trackpad)
+      const SNAP_IDLE_MS = 300;      // wait this long after scrolling stops before snapping
+      const SNAP_COOLDOWN_MS = 900;  // after a snap, don't snap again for this long
+      const SNAP_THRESHOLD = 0.15;   // only snap if within 15% of a photo's edge
+
       // Mobile behaviour
-      const MOBILE_FADE_COUNT = 6; // fade only the first N images (intro)
-      const PRELOAD_MARGIN = "2500px";
+      const MOBILE_EAGER_COUNT = 2;    // load the first N straight away (above the fold)
+      const PRELOAD_MARGIN = "1600px"; // start loading this far before a photo scrolls into view
       // ====================
 
       const gallery = document.getElementById("gallery");
@@ -153,7 +365,15 @@
         .then((list) => {
           const photos = list
             .filter((p) => p && p.image)
-            .map((p) => ({ src: toSrc(p.image), alt: p.alt || "" }));
+            .map((p) => ({
+              src: toSrc(p.image),
+              alt: p.alt || "",
+              width: p.width,
+              height: p.height,
+              placeholder: p.placeholder,
+              // Smaller copies made by the build, e.g. "/a-800w.webp 800w, /a.webp 3000w"
+              srcset: p.srcset || "",
+            }));
 
           // Shuffle (Fisher–Yates)
           if (SHUFFLE) {
@@ -200,13 +420,15 @@
         const frag = document.createDocumentFragment();
 
         for (let k = 0; k < photos.length; k++) {
-          const { src, alt } = photos[k];
+          const { src, alt, width, height, placeholder, srcset } = photos[k];
 
           const slide = document.createElement("section");
           slide.className = "relative w-full h-screen snap-start overflow-hidden bg-black";
 
+          // Blurred side-fill: the tiny preview looks the same once blurred,
+          // and saves painting a full-size photo twice per slide.
           const bg = document.createElement("img");
-          bg.src = src;
+          bg.src = placeholder || src;
           bg.alt = "";
           bg.decoding = "async";
           bg.loading = k <= 2 ? "eager" : "lazy";
@@ -220,6 +442,14 @@
             "linear-gradient(to bottom, transparent 0%, black 14%, black 86%, transparent 100%)";
 
           const fg = document.createElement("img");
+          if (srcset) {
+            fg.srcset = srcset;
+            // Photo is fitted inside the screen: it's as wide as the screen, or
+            // (for portrait shots) screen-height x aspect ratio - whichever is smaller.
+            fg.sizes = width && height
+              ? `min(100vw, ${((width / height) * 100).toFixed(1)}vh)`
+              : "100vw";
+          }
           fg.src = src;
           fg.alt = alt;
           fg.decoding = "async";
@@ -268,131 +498,157 @@
             { passive: true }
           );
 
-          // Desktop-only: gentle wheel assist (works fine with looping)
+          // Desktop-only: gentle snap once the user has stopped scrolling.
+          // (Replaces CSS scroll-snap, which fired mid-gesture with no cooldown.)
           let wheelTimer = null;
+          let lastSnapAt = 0;
 
           function snapToNearestIfClose() {
+            if (performance.now() - lastSnapAt < SNAP_COOLDOWN_MS) return;
+
             const h = gallery.getBoundingClientRect().height;
             const pos = gallery.scrollTop;
             const nearest = Math.round(pos / h) * h;
             const dist = Math.abs(pos - nearest);
 
-            const THRESHOLD = h * 0.18;
-            if (dist <= THRESHOLD) {
+            if (dist > 1 && dist <= h * SNAP_THRESHOLD) {
+              lastSnapAt = performance.now();
               gallery.scrollTo({ top: nearest, behavior: "smooth" });
             }
           }
 
+          // Every wheel/trackpad event (including trackpad momentum) pushes
+          // the snap back, so it only happens once scrolling has truly stopped.
           gallery.addEventListener(
             "wheel",
             () => {
               clearTimeout(wheelTimer);
-              wheelTimer = setTimeout(snapToNearestIfClose, 140);
+              wheelTimer = setTimeout(snapToNearestIfClose, SNAP_IDLE_MS);
             },
             { passive: true }
           );
         });
       } else {
         // =========================
-        // MOBILE: initial fade for first N, everything else loads/decodes offscreen
+        // MOBILE: vertical feed. Every photo's space is reserved up front
+        // (no jumping), shows a blurred preview, loads ~2 screens ahead, and
+        // fades in only once fully decoded - usually before it's on screen.
         // =========================
+
+        // Fade in once the full photo is decoded, then drop the blurred
+        // preview (blur filters are costly to keep around while scrolling).
+        function reveal(img, ph) {
+          const show = () => {
+            requestAnimationFrame(() => img.classList.add("is-visible"));
+            if (ph) setTimeout(() => ph.remove(), 700);
+          };
+          (img.decode ? img.decode() : Promise.resolve()).then(show, show);
+        }
+
+        function load(img) {
+          if (img.dataset.srcset) {
+            img.sizes = "100vw";
+            img.srcset = img.dataset.srcset;
+            delete img.dataset.srcset;
+          }
+          if (img.dataset.src) {
+            img.src = img.dataset.src;
+            delete img.dataset.src;
+          }
+          reveal(img, img.previousElementSibling);
+        }
 
         const preloadIO = new IntersectionObserver(
           (entries) => {
             for (const entry of entries) {
               if (!entry.isIntersecting) continue;
-
-              const img = entry.target;
-
-              // Set src first (while still opacity: 0)
-              if (!img.src) img.src = img.dataset.src;
-
-              // Add visible class immediately so the transition is ready
-              requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                  img.classList.add("is-visible");
-                });
-              });
-
-              preloadIO.unobserve(img);
+              const img = entry.target.querySelector("img.mimg");
+              preloadIO.unobserve(entry.target);
+              load(img);
             }
           },
-          { root: null, rootMargin: `${PRELOAD_MARGIN} 0px`, threshold: 0.01 }
+          { root: null, rootMargin: `${PRELOAD_MARGIN} 0px`, threshold: 0 }
         );
 
         // Build mobile feed
         for (let k = 0; k < photos.length; k++) {
-          const { src, alt } = photos[k];
+          const { src, alt, width, height, placeholder, srcset } = photos[k];
+
+          const frame = document.createElement("div");
+          frame.className = "mframe relative w-full overflow-hidden";
+          if (width && height) frame.style.aspectRatio = `${width} / ${height}`;
+
+          let ph = null;
+          if (placeholder) {
+            ph = document.createElement("img");
+            ph.src = placeholder;
+            ph.alt = "";
+            ph.setAttribute("aria-hidden", "true");
+            ph.className = "mph";
+            frame.appendChild(ph);
+          }
 
           const img = document.createElement("img");
           img.dataset.idx = String(k);
           img.alt = alt;
           img.decoding = "async";
-          img.className = "block w-full h-auto bg-black/5 mimg";
-
-          if (k < MOBILE_FADE_COUNT) {
-            // Give first N a real src immediately so they have height and can fade
-            img.src = src;
-            img.loading = "eager";
-
-            const show = () => {
-              requestAnimationFrame(() => {
-                requestAnimationFrame(() => img.classList.add("is-visible"));
-              });
-            };
-            if (img.complete) show();
-            else img.addEventListener("load", show, { once: true });
-          } else {
-            // Others: preload offscreen and become visible before they reach viewport
-            img.dataset.src = src;
-            img.loading = "lazy";
-            preloadIO.observe(img);
+          img.className = "relative block w-full h-auto mimg";
+          if (width && height) {
+            img.width = width;
+            img.height = height;
           }
+          frame.appendChild(img);
+          gallery.appendChild(frame);
 
-          gallery.appendChild(img);
+          if (srcset) img.dataset.srcset = srcset;
+          img.dataset.src = src;
+
+          if (k < MOBILE_EAGER_COUNT) {
+            img.fetchPriority = "high";
+            load(img);
+          } else {
+            preloadIO.observe(frame);
+          }
         }
       }
       } // end buildGallery
     </script>
 
     <script>
-      // Menu + text-logo fade toggle
+      // Enquire panel (native <dialog>: handles focus + Escape for us).
+      // Opened by the logo and by the Enquire button.
       const logoBtn = document.getElementById("logoBtn");
-      const logoMenu = document.getElementById("logoMenu");
-      const textLogo = document.getElementById("textLogo");
+      const enqBtn = document.getElementById("enqBtn");
+      const enq = document.getElementById("enquire");
+      let opener = enqBtn; // focus goes back here when the panel closes
 
-      function closeMenu() {
-        logoMenu.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
-        textLogo.classList.add("opacity-0", "translate-y-2", "pointer-events-none");
-        logoBtn.setAttribute("aria-expanded", "false");
+      function openEnquire() {
+        if (!enq.open) enq.showModal();
+        document.documentElement.style.overflow = "hidden"; // stop the page scrolling behind
       }
 
-      function openMenu() {
-        logoMenu.classList.remove("opacity-0", "translate-y-2", "pointer-events-none");
-        textLogo.classList.remove("opacity-0", "translate-y-2", "pointer-events-none");
-        logoBtn.setAttribute("aria-expanded", "true");
+      for (const btn of [logoBtn, enqBtn]) {
+        btn.addEventListener("click", () => {
+          opener = btn;
+          openEnquire();
+        });
       }
 
-      function toggleMenu() {
-        const isClosed = logoMenu.classList.contains("pointer-events-none");
-        if (isClosed) openMenu();
-        else closeMenu();
-      }
-
-      // initial state
-      closeMenu();
-
-      logoBtn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        toggleMenu();
+      enq.addEventListener("close", () => {
+        document.documentElement.style.overflow = "";
+        if (location.hash === "#enquire") history.replaceState(null, "", location.pathname + location.search);
+        opener.focus();
       });
 
-      logoMenu.addEventListener("click", (e) => e.stopPropagation());
-      textLogo.addEventListener("click", (e) => e.stopPropagation());
+      // georeflected.com/#enquire opens the panel straight away (handy for an Instagram bio link)
+      if (location.hash === "#enquire") openEnquire();
+      window.addEventListener("hashchange", () => {
+        if (location.hash === "#enquire") openEnquire();
+      });
 
-      document.addEventListener("click", closeMenu);
-      document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") closeMenu();
+      // Close via the × button, or by clicking the dimmed area outside the panel
+      enq.addEventListener("click", (e) => {
+        if (e.target === enq || e.target.closest("[data-close]")) enq.close();
       });
     </script>
 
@@ -400,13 +656,14 @@
       // Keyboard navigation for up/down arrows
       document.addEventListener("keydown", (e) => {
         if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+          if (document.querySelector("dialog[open]")) return; // panel open: leave keys alone
           e.preventDefault();
 
           const gallery = document.getElementById("gallery");
 
           if (IS_MOBILE) {
             // Mobile: scroll by image height
-            const images = gallery.querySelectorAll("img");
+            const images = gallery.querySelectorAll("img.mimg");
             if (images.length === 0) return;
 
             // Find current image based on scroll position
@@ -430,9 +687,11 @@
             }
           } else {
             // Desktop: scroll by slide height (one full viewport)
+            // Land exactly on the next/previous photo, even if currently between two
             const slideHeight = gallery.getBoundingClientRect().height;
             const direction = e.key === "ArrowDown" ? 1 : -1;
-            const newScroll = gallery.scrollTop + slideHeight * direction;
+            const current = Math.round(gallery.scrollTop / slideHeight);
+            const newScroll = (current + direction) * slideHeight;
 
             gallery.scrollTo({ top: newScroll, behavior: "smooth" });
           }

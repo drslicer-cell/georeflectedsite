@@ -57,21 +57,18 @@ content:
             label: Site name
             type: string
             required: true
-            description: Used as the logos' alt text.
+            description: Shown next to the logo, and used as the logos' alt text.
+          - name: tagline
+            label: Tagline
+            type: string
+            description: Small line under the name, e.g. "Event photography · Manchester". Leave empty to hide.
           - name: logo
             label: Logo (top left)
             type: image
             required: true
             options:
               media: site
-            description: Shown at 100×100 — a square PNG with a transparent background works best.
-          - name: text_logo
-            label: Text logo (bottom left)
-            type: image
-            required: true
-            options:
-              media: site
-            description: Appears when the menu is opened. Shown 220px wide.
+            description: Shown at 100×100, top left. Clicking it opens the Enquire panel. A square PNG with a transparent background works best.
           - name: favicon
             label: Browser tab icon
             type: image
@@ -86,9 +83,9 @@ content:
             description: Hex code, e.g. #f7f5ef. Shows behind the logo and while photos load.
 
       - name: links
-        label: Menu links
+        label: Contact links
         type: object
-        description: The menu that opens when the logo is clicked. Drag to reorder.
+        description: Listed in the Enquire panel - email first, then phone, then the rest in this order (drag to reorder).
         list:
           collapsible:
             collapsed: true
@@ -120,6 +117,30 @@ content:
             type: string
             description: Email links only — pre-fills the subject line.
 
+      - name: enquire
+        label: Enquire panel
+        type: object
+        description: The panel opened by the logo and the "Enquire" button (bottom right). Shows your photo, this text and your contact links.
+        fields:
+          - name: button_label
+            label: Button text
+            type: string
+            required: true
+          - name: heading
+            label: Panel heading
+            type: string
+            required: true
+          - name: about_text
+            label: About you
+            type: text
+            description: Optional. A few lines about you and what you shoot. Leave a blank line between paragraphs. Leave empty to hide.
+          - name: about_photo
+            label: Your photo
+            type: image
+            options:
+              media: site
+            description: Optional. Shown full width across the top of the panel (cropped to 3:2, so keep your face in the upper-middle). Any size is fine - it is shrunk automatically.
+
       - name: sharing
         label: Search & link previews
         type: object
@@ -138,7 +159,7 @@ content:
             label: Preview description
             type: text
             required: true
-            description: One or two sentences under the preview title.
+            description: One or two sentences under the preview title. Also the description Google shows under your site.
           - name: share_image
             label: Preview image
             type: image

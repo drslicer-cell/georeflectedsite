@@ -85,6 +85,34 @@ for (const [i, photo] of photos.entries()) {
   }
 }
 
+// Size + tiny blurred placeholder for each photo, so the page can reserve
+// the right space before the photo loads (no jumping) and show a blurred
+// preview in the meantime.
+//
+// Also makes smaller copies (e.g. photo-800w.webp) so phones don't download
+// desktop-sized files; the page picks the right one via srcset.
+const VARIANT_WIDTHS = [800, 1200, 2000];
+
+for (const photo of galleryOut) {
+  const imgRel = rel(photo.image);
+  const file = path.join(OUT, imgRel);
+  const { width, height } = await sharp(file).metadata();
+  const tiny = await sharp(file).resize(24).webp({ quality: 50 }).toBuffer();
+  photo.width = width;
+  photo.height = height;
+  photo.placeholder = `data:image/webp;base64,${tiny.toString("base64")}`;
+
+  const srcset = [];
+  for (const w of VARIANT_WIDTHS) {
+    if (w >= width) break;
+    const vRel = imgRel.replace(/\.webp$/i, `-${w}w.webp`);
+    await sharp(file).resize(w).webp({ quality: 80 }).toFile(path.join(OUT, vRel));
+    srcset.push(`${webPath(vRel)} ${w}w`);
+  }
+  srcset.push(`${webPath(imgRel)} ${width}w`);
+  photo.srcset = srcset.join(", ");
+}
+
 fs.writeFileSync(path.join(OUT, "content", "gallery.json"), JSON.stringify(galleryOut, null, 2));
 
 // --- 3. Site settings -> index.html -----------------------------------
@@ -92,6 +120,7 @@ fs.writeFileSync(path.join(OUT, "content", "gallery.json"), JSON.stringify(galle
 const site = readJson(path.join(SRC, "content", "site.json"));
 const branding = site.branding || {};
 const sharing = site.sharing || {};
+const enquire = site.enquire || {};
 
 const siteUrl = fs.existsSync(path.join(SRC, "CNAME"))
   ? "https://" + fs.readFileSync(path.join(SRC, "CNAME"), "utf8").trim()
@@ -114,9 +143,20 @@ const MIME = { png: "image/png", jpeg: "image/jpeg", jpg: "image/jpeg", webp: "i
 const mimeOf = (p) => MIME[path.extname(p).slice(1).toLowerCase()] || "image/png";
 
 const logo = siteImage("Logo", branding.logo);
-const textLogo = siteImage("Text logo", branding.text_logo);
 const favicon = siteImage("Favicon", branding.favicon);
 const shareImage = siteImage("Share image", sharing.share_image);
+let aboutPhoto = enquire.about_photo ? siteImage("Enquire photo", enquire.about_photo) : "";
+
+// Enquire photo: published as a 1000px WebP (EXIF stripped) whatever was uploaded
+if (aboutPhoto && fs.existsSync(path.join(SRC, rel(aboutPhoto)))) {
+  const outRel = "assets/enquire-photo.webp";
+  await sharp(path.join(SRC, rel(aboutPhoto)))
+    .rotate()
+    .resize({ width: 1000, withoutEnlargement: true })
+    .webp({ quality: 80 })
+    .toFile(path.join(OUT, outRel));
+  aboutPhoto = webPath(outRel);
+}
 
 let shareMeta = { width: "", height: "" };
 if (shareImage && fs.existsSync(path.join(SRC, rel(shareImage)))) {
@@ -137,41 +177,10 @@ const esc = (s) =>
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
 
-const LINK_CLASS = "block px-4 py-3 text-sm text-white/90 hover:bg-white/10";
-
-function linkHtml(l) {
-  const label = String(l.label || l.value || "").trim();
-  const value = String(l.value || "").trim();
-  if (!label || !value) return "";
-
-  let href;
-  let external = false;
-  switch (l.type) {
-    case "email": {
-      const subject = String(l.email_subject || "").trim();
-      href = `mailto:${value}` + (subject ? `?subject=${encodeURIComponent(subject)}` : "");
-      break;
-    }
-    case "phone":
-      href = `tel:${value.replace(/[^\d+]/g, "")}`;
-      break;
-    default:
-      href = /^https?:\/\//i.test(value) ? value : `https://${value}`;
-      external = true;
-  }
-
-  return (
-    `<a class="${LINK_CLASS}" role="menuitem" href="${esc(href)}"` +
-    (external ? ` target="_blank" rel="noreferrer"` : "") +
-    `>${esc(label)}</a>`
-  );
-}
-
 const vars = {
   site_url: siteUrl,
   site_name: branding.site_name || "",
   logo,
-  text_logo: textLogo,
   favicon,
   favicon_type: mimeOf(favicon),
   background_color: bg,
@@ -183,12 +192,71 @@ const vars = {
   share_image_width: shareMeta.width ?? "",
   share_image_height: shareMeta.height ?? "",
   share_image_alt: sharing.share_image_alt || "",
+  enquire_label: enquire.button_label || "Enquire",
+  enquire_heading: enquire.heading || "Get in touch",
 };
 
-const menuLinks = (site.links || []).map(linkHtml).filter(Boolean);
+// Enquire panel links (Site settings -> Contact links), as big buttons with
+// the address shown. The first email link is the highlighted (primary) one.
+let primaryDone = false;
+function enquireLinkHtml(l) {
+  const value = String(l.value || "").trim();
+  const label = String(l.label || value).trim();
+  if (!label || !value) return "";
+
+  let href;
+  let name = label;
+  let shown;
+  const external = l.type !== "email" && l.type !== "phone";
+  if (l.type === "email") {
+    const subject = String(l.email_subject || "").trim();
+    href = `mailto:${value}` + (subject ? `?subject=${encodeURIComponent(subject)}` : "");
+    shown = value;
+  } else if (l.type === "phone") {
+    href = `tel:${value.replace(/[^\d+]/g, "")}`;
+    // Label is usually the number itself: show "Phone  07917 401989"
+    name = "Phone";
+    shown = /\d/.test(label) ? label : value;
+  } else {
+    href = /^https?:\/\//i.test(value) ? value : `https://${value}`;
+    shown = value.replace(/^https?:\/\/(www\.)?/i, "").replace(/\/$/, "").split(/[/?]/)[0];
+  }
+  const primary = l.type === "email" && !primaryDone;
+  if (primary) primaryDone = true;
+  return (
+    `<a class="enq-link${primary ? " enq-link--primary" : ""}" href="${esc(href)}"` +
+    (external ? ` target="_blank" rel="noreferrer"` : "") +
+    `><span>${esc(name)}</span><span class="enq-val">${esc(shown)}${external ? " ↗" : ""}</span></a>`
+  );
+}
+// Direct contact first (email, then phone), then social links - each in CMS order
+const contactRank = { email: 0, phone: 1 };
+const enquireLinks = [...(site.links || [])]
+  .map((l, i) => ({ l, i }))
+  .sort((a, b) => (contactRank[a.l.type] ?? 2) - (contactRank[b.l.type] ?? 2) || a.i - b.i)
+  .map(({ l }) => enquireLinkHtml(l))
+  .filter(Boolean);
+
+// About text: blank line = new paragraph, single line break = <br>
+const aboutText = String(enquire.about_text || "").trim();
+const aboutHtml = aboutText
+  ? `<div class="enq-about">` +
+    aboutText
+      .split(/\n\s*\n/)
+      .map((p) => `<p>${esc(p.trim()).replace(/\n/g, "<br>")}</p>`)
+      .join("") +
+    `</div>`
+  : "";
+
+const tagline = String(branding.tagline || "").trim();
 
 const raw = {
-  menu_links: menuLinks.join("\n        "),
+  enquire_links: enquireLinks.join("\n          "),
+  about_html: aboutHtml,
+  about_photo_html: aboutPhoto
+    ? `<img class="enq-photo" src="${esc(aboutPhoto)}" alt="${esc(branding.site_name || "")}" decoding="async" />`
+    : "",
+  tagline_html: tagline ? `<span class="brand-tag">${esc(tagline)}</span>` : "",
   gallery_shuffle: JSON.stringify(site.gallery?.shuffle !== false),
 };
 
@@ -218,4 +286,4 @@ for (const f of fs.existsSync(imgOut) ? fs.readdirSync(imgOut) : []) {
   if (/\.(jpe?g|png)$/i.test(f) && !keep.has(p)) fs.rmSync(p, { force: true });
 }
 
-console.log(`Built ${OUT}/ with ${galleryOut.length} gallery photo(s) and ${menuLinks.length} menu link(s).`);
+console.log(`Built ${OUT}/ with ${galleryOut.length} gallery photo(s) and ${enquireLinks.length} contact link(s).`);
